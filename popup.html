@@ -1,0 +1,920 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="referrer" content="strict-origin-when-cross-origin">
+  <title>Song Battle</title>
+  <link rel="icon" href="icons/icon.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Sans:wght@400;500;600&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --c1: #FF6B8B;
+      --c2: #00E5A3;
+
+      --bg: #0e0d12;
+      --bg2: #17151d;
+      --bg3: #201e29;
+      --border: rgba(255,255,255,0.08);
+      --text: #f3f1f6;
+      --muted: rgba(243,241,246,0.45);
+
+      --kick: #53fc18;
+      --kick-deep: #2fb80f;
+
+      --warn: #ffb020;
+      --warn-deep: #ff7a45;
+
+      --gold: #ffd700;
+
+      --w: 1080px;
+    }
+
+    body {
+      font-family: 'DM Sans', sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 20px 16px 28px;
+      gap: 10px;
+    }
+
+    .header {
+      width: 100%;
+      max-width: var(--w);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .logo {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      font-family: 'Bebas Neue', sans-serif;
+      font-size: 20px;
+      letter-spacing: 1px;
+    }
+
+    .logo-dot {
+      width: 9px; height: 9px;
+      border-radius: 50%;
+      background: var(--kick);
+      animation: pulse 2s infinite;
+    }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50%       { opacity: 0.5; transform: scale(0.8); }
+    }
+
+    .status-badge {
+      font-size: 11px;
+      font-family: 'DM Mono', monospace;
+      padding: 3px 9px;
+      border-radius: 4px;
+      border: 1px solid;
+    }
+    .status-badge.disconnected { color: var(--c1);  border-color: rgba(255,107,139,0.3); background: rgba(255,107,139,0.08); }
+    .status-badge.connecting   { color: var(--warn); border-color: rgba(255,176,32,0.3); background: rgba(255,176,32,0.08); }
+    .status-badge.connected    { color: var(--kick); border-color: rgba(83,252,24,0.3);  background: rgba(83,252,24,0.08);  }
+
+    .main-layout {
+      width: 100%;
+      max-width: var(--w);
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      align-items: center;
+      gap: 14px;
+    }
+    .main-layout .video-card.side1  { grid-column: 1; }
+    .main-layout .video-card.side2  { grid-column: 2; }
+
+    .video-card {
+      background: var(--bg2);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+    .video-card.side1 { border-top: 3px solid var(--c1); }
+    .video-card.side2 { border-top: 3px solid var(--c2); }
+
+    .video-header {
+      padding: 12px 16px 10px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .video-label {
+      font-family: 'DM Sans', sans-serif;
+      font-size: 15px;
+      font-weight: 600;
+      letter-spacing: 0.3px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      max-width: 85%;
+    }
+    .side1 .video-label { color: var(--c1); }
+    .side2 .video-label { color: var(--c2); }
+
+    .vote-big {
+      font-family: 'Bebas Neue', sans-serif;
+      font-size: 40px;
+      line-height: 1;
+    }
+    .side1 .vote-big { color: var(--c1); }
+    .side2 .vote-big { color: var(--c2); }
+
+    .vote-count-wrap {
+      position: relative;
+      padding: 7px 16px 8px;
+      border-top: 1px solid var(--border);
+      min-height: 70px;
+    }
+    .votes-block {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 1px;
+    }
+    .vote-label {
+      font-family: 'DM Mono', monospace;
+      font-size: 10px;
+      text-transform: uppercase;
+      letter-spacing: 1.5px;
+      color: var(--muted);
+    }
+
+    .submitter-row {
+      position: absolute;
+      top: 12px;
+      left: 12px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-width: 0;
+      max-width: 55%;
+      height: 26px;
+      padding: 0 10px 0 4px;
+      background: var(--bg3);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      overflow: visible;
+    }
+    .submitter-avatar {
+      width: 40px;
+      height: 40px;
+      border-radius: 50%;
+      object-fit: cover;
+      flex: 0 0 auto;
+      background: var(--bg2);
+      border: 2px solid var(--bg2);
+      box-shadow: 0 0 0 1px var(--border);
+    }
+    .submitter-name {
+      font-family: 'DM Mono', monospace;
+      font-size: 10.5px;
+      letter-spacing: 0.3px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      min-width: 0;
+    }
+    .side1 .submitter-row  { border-color: rgba(255,107,139,0.25); }
+    .side1 .submitter-avatar { box-shadow: 0 0 0 1.5px rgba(255,107,139,0.6); }
+    .side1 .submitter-name { color: var(--c1); }
+    .side2 .submitter-row  { border-color: rgba(0,229,163,0.25); }
+    .side2 .submitter-avatar { box-shadow: 0 0 0 1.5px rgba(0,229,163,0.6); }
+    .side2 .submitter-name { color: var(--c2); }
+
+    .choose-btn {
+      display: block;
+      width: calc(100% - 28px);
+      margin: 0 14px 10px;
+      padding: 7px 0;
+      font-family: 'Bebas Neue', sans-serif;
+      font-size: 13px;
+      letter-spacing: 1.5px;
+      border-radius: 8px;
+      cursor: pointer;
+      border: 1px solid var(--border);
+      background: var(--bg3);
+      color: var(--muted);
+      transition: all 0.15s;
+    }
+    .side1 .choose-btn:hover:not(:disabled) {
+      border-color: rgba(255,107,139,0.5);
+      color: var(--c1);
+      background: rgba(255,107,139,0.1);
+    }
+    .side2 .choose-btn:hover:not(:disabled) {
+      border-color: rgba(0,229,163,0.5);
+      color: var(--c2);
+      background: rgba(0,229,163,0.1);
+    }
+    .choose-btn:disabled {
+      opacity: 0.35;
+      cursor: not-allowed;
+    }
+
+    .video-frame-wrap {
+      position: relative;
+      width: 100%;
+      padding-top: 60%;
+      background: #000;
+      cursor: pointer;
+    }
+
+    .video-frame-wrap.spotify-sized {
+      padding-top: 0;
+      height: 152px;
+      max-height: 152px;
+      overflow: hidden;
+      cursor: default;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .video-frame-wrap.spotify-sized iframe {
+      position: static;
+      width: 100%;
+      height: 152px;
+      flex-shrink: 0;
+    }
+    .video-frame-wrap iframe {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      border: none;
+    }
+
+    .video-thumb {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+    .video-thumb-overlay {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      background: rgba(0,0,0,0.12);
+      opacity: 0.55;
+      transition: opacity 0.2s, background 0.2s;
+    }
+    .video-frame-wrap:hover .video-thumb-overlay { opacity: 1; background: rgba(0,0,0,0.25); }
+    .video-play-btn {
+      width: 50px; height: 50px;
+      border-radius: 50%;
+      background: rgba(255,255,255,0.35);
+      display: flex; align-items: center; justify-content: center;
+      box-shadow: 0 4px 16px rgba(0,0,0,0.3);
+      transition: transform 0.15s, background 0.15s;
+      flex-shrink: 0;
+    }
+    .video-play-btn svg polygon { fill: rgba(30,30,30,0.75); }
+    .video-frame-wrap:hover .video-play-btn { transform: scale(1.1); background: rgba(255,255,255,0.75); }
+    .video-play-btn svg { margin-left: 4px; }
+    .video-open-label {
+      font-family: 'DM Mono', monospace;
+      font-size: 11px;
+      color: rgba(255,255,255,0.55);
+      letter-spacing: 0.5px;
+      text-shadow: 0 1px 4px rgba(0,0,0,0.8);
+    }
+
+    .video-placeholder {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      color: var(--muted);
+      font-size: 13px;
+      font-family: 'DM Mono', monospace;
+      background: var(--bg3);
+    }
+    .video-placeholder-icon { font-size: 28px; opacity: 0.4; }
+
+    .voter-list-wrap {
+      padding: 8px 14px;
+      border-top: 1px solid var(--border);
+      min-height: 44px;
+      max-height: 72px;
+      overflow-y: auto;
+    }
+    .voter-list-label {
+      font-size: 10px;
+      font-family: 'DM Mono', monospace;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      margin-bottom: 6px;
+    }
+    .voter-list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 4px;
+    }
+    .voter-chip {
+      font-size: 11px;
+      font-family: 'DM Mono', monospace;
+      padding: 2px 7px;
+      border-radius: 4px;
+      white-space: nowrap;
+    }
+    .side1 .voter-chip { background: rgba(255,107,139,0.14); color: var(--c1); }
+    .side2 .voter-chip { background: rgba(0,229,163,0.14);   color: var(--c2); }
+    .voter-empty { font-size: 11px; color: var(--muted); font-family: 'DM Mono', monospace; }
+
+    .bottom-card {
+      width: 100%;
+      max-width: var(--w);
+      background: var(--bg2);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 0px;
+    }
+
+    .progress-track {
+      height: 7px;
+      background: var(--bg3);
+      border-radius: 4px;
+      overflow: hidden;
+      display: flex;
+    }
+    .progress-fill-1 {
+      height: 100%; background: var(--c1);
+      border-radius: 5px 0 0 5px;
+      transition: width 0.4s cubic-bezier(0.34,1.56,0.64,1);
+    }
+    .progress-fill-2 {
+      height: 100%; background: var(--c2);
+      border-radius: 0 5px 5px 0;
+      transition: width 0.4s cubic-bezier(0.34,1.56,0.64,1);
+      flex: 1;
+    }
+    .progress-labels {
+      display: flex;
+      justify-content: space-between;
+      font-family: 'DM Mono', monospace;
+      font-size: 10px;
+      margin-top: 4px;
+    }
+    .pct1 { color: var(--c1); }
+    .pct2 { color: var(--c2); }
+
+    .battle-info-row {
+      display: flex;
+      justify-content: center;
+      padding: 2px 0 0;
+      min-height: auto;
+    }
+    .battle-info-inner {
+      display: inline-flex;
+      align-items: center;
+      gap: 9px;
+    }
+    .battle-info-round {
+      font-family: 'Bebas Neue', sans-serif;
+      font-size: 21px;
+      letter-spacing: 1px;
+      background: linear-gradient(90deg, var(--c1), var(--c2));
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+    }
+    .battle-info-dot {
+      margin: 0 9px;
+      font-size: 11px;
+      color: var(--muted);
+      vertical-align: middle;
+    }
+    .battle-info-battle {
+      font-family: 'DM Mono', monospace;
+      font-size: 14px;
+      letter-spacing: 0.5px;
+      color: rgba(255,255,255,0.55);
+      text-transform: uppercase;
+    }
+    .undo-btn {
+      width: 22px;
+      height: 22px;
+      flex-shrink: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 0;
+      border-radius: 50%;
+      border: 1px solid var(--border);
+      background: var(--bg3);
+      color: var(--muted);
+      cursor: pointer;
+      transition: all 0.18s ease;
+    }
+    .undo-btn svg { width: 10px; height: 10px; display: block; }
+    .undo-btn:hover:not(:disabled) {
+      color: #fff;
+      background: linear-gradient(135deg, var(--c1), var(--c2));
+      border-color: transparent;
+      transform: scale(1.12) rotate(-10deg);
+      box-shadow: 0 0 10px rgba(255,107,139,0.4);
+    }
+    .undo-btn:active:not(:disabled) { transform: scale(0.94); }
+    .undo-btn:disabled {
+      opacity: 0.25;
+      cursor: not-allowed;
+    }
+
+    #welcomeBtn {
+      box-sizing: border-box;
+      position: relative;
+      flex-shrink: 0;
+      width: 22px;
+      height: 22px;
+      padding: 0;
+      border-radius: 50%;
+      border: 1px solid rgba(0,229,163,0.4);
+      background: rgba(0,229,163,0.1);
+      color: var(--c2);
+      cursor: pointer;
+      box-shadow: 0 0 6px rgba(0,229,163,0.25);
+      transition: all 0.18s ease;
+    }
+    #welcomeBtn svg {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      width: 13px;
+      height: 13px;
+      display: block;
+    }
+    #welcomeBtn:hover {
+      color: #fff;
+      background: linear-gradient(135deg, var(--c1), var(--c2));
+      border-color: transparent;
+      transform: scale(1.12);
+      box-shadow: 0 0 12px rgba(255,107,139,0.5);
+    }
+    #welcomeBtn:active { transform: scale(0.92); }
+
+    .controls-row {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+    }
+
+    .timer-ring-wrap {
+      position: relative;
+      width: 78px; height: 88px;
+      flex-shrink: 0;
+    }
+    .timer-ring-wrap svg {
+      transform: rotate(-90deg);
+      width: 78px; height: 78px;
+    }
+    .timer-track { fill: none; stroke: var(--bg3); stroke-width: 6; }
+    .timer-arc   { fill: none; stroke-width: 6; stroke-linecap: round; transition: stroke-dashoffset 1s linear, stroke 0.9s ease; }
+    .timer-text {
+      position: absolute; inset: 0;
+      display: flex; align-items: center; justify-content: center;
+      font-family: 'Bebas Neue', sans-serif;
+      font-size: 24px; letter-spacing: 1px;
+      margin-top: -10px;
+    }
+
+    .timer-controls { display: flex; flex-direction: column; gap: 5px; flex: 1; }
+
+    .duration-row {
+      display: flex; align-items: center; gap: 8px;
+      font-size: 11px; color: var(--muted);
+      transform: translateY(-5px);
+    }
+    input[type="range"] {
+      flex: 1; accent-color: #adb5cd; height: 4px; cursor: pointer;
+    }
+    .duration-val {
+      font-family: 'DM Mono', monospace; font-size: 11px;
+      color: var(--text); min-width: 30px; text-align: right;
+    }
+
+    .btn-start {
+
+      background: linear-gradient(135deg, #adb5cd 0%, #adb5cd 100%);
+      color: #0c210a;
+      font-family: 'Bebas Neue', sans-serif;
+      letter-spacing: 1.5px; font-size: 13px;
+      padding: 8px 20px;
+      border-radius: 7px; border: none;
+      cursor: pointer; transition: all 0.15s; width: 100%;
+    }
+    .btn-start:hover   { filter: brightness(1.1); }
+    .btn-start:active  { transform: scale(0.98); }
+    .btn-start:disabled { background: var(--bg3); color: var(--muted); cursor: not-allowed; filter: none; }
+
+    .btn-stop {
+      background: var(--bg3); color: var(--c1);
+      border: 1px solid rgba(255,107,139,0.3);
+      font-family: 'Bebas Neue', sans-serif;
+      letter-spacing: 1.5px; font-size: 13px;
+      padding: 8px 20px;
+      border-radius: 7px; cursor: pointer; transition: all 0.15s; width: 100%;
+    }
+    .btn-stop:hover { background: rgba(255,107,139,0.1); }
+
+    .scan-badge {
+      font-size: 11px;
+      font-family: 'DM Mono', monospace;
+      padding: 3px 9px;
+      border-radius: 4px;
+      border: 1px solid;
+      white-space: nowrap;
+      user-select: none;
+    }
+    .scan-badge.idle     { color: var(--muted); border-color: var(--border); background: rgba(255,255,255,0.03); }
+    .scan-badge.scanning { color: var(--warn); border-color: rgba(255,176,32,0.3); background: rgba(255,176,32,0.08); }
+    .scan-badge.found    { color: var(--kick); border-color: rgba(83,252,24,0.3); background: rgba(83,252,24,0.08); }
+
+    .winner-banner {
+      background: rgba(255,215,0,0.06);
+      border: 1px solid rgba(255,215,0,0.22);
+      border-radius: 10px;
+      padding: 10px; text-align: center; display: none;
+    }
+    .winner-banner.show { display: block; }
+    .winner-label  { font-size: 10px; color: rgba(255,215,0,0.5); font-family: 'DM Mono', monospace; letter-spacing: 1px; text-transform: uppercase; margin-bottom: 2px; }
+    .winner-name   { font-family: 'Bebas Neue', sans-serif; font-size: 22px; letter-spacing: 2px; color: var(--gold); }
+    .winner-votes  { font-size: 11px; color: rgba(255,215,0,0.5); margin-top: 2px; }
+
+    .toast {
+      position: fixed; bottom: 20px; left: 50%;
+      transform: translateX(-50%) translateY(70px);
+      background: var(--bg3); border: 1px solid var(--border);
+      border-radius: 8px; padding: 9px 16px;
+      font-size: 12px; font-family: 'DM Mono', monospace;
+      transition: transform 0.3s ease; z-index: 100;
+      white-space: nowrap; pointer-events: none;
+    }
+    .toast.show { transform: translateX(-50%) translateY(0); }
+    .toast.err  { border-color: rgba(255,107,139,0.4); color: var(--c1); }
+    .toast.ok   { border-color: rgba(83,252,24,0.4); color: var(--kick); }
+
+    .modal-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(8,9,13,0.55);
+      backdrop-filter: blur(6px);
+      -webkit-backdrop-filter: blur(6px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 200;
+      opacity: 0;
+      transition: opacity 0.2s ease;
+    }
+    .modal-overlay.show { display: flex; opacity: 1; }
+
+    .modal-box {
+      background: var(--bg2);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 34px 38px;
+      width: 384px;
+      text-align: center;
+      box-shadow: 0 20px 60px rgba(0,0,0,0.5);
+      transform: scale(0.92) translateY(10px);
+      transition: transform 0.25s cubic-bezier(0.34,1.56,0.64,1), width 0.3s ease, padding 0.3s ease;
+    }
+    .modal-overlay.show .modal-box { transform: scale(1) translateY(0); }
+
+    .modal-box.spin-mode { width: 480px; padding: 40px 34px; }
+
+    .modal-icon  { font-size: 41px; margin-bottom: 5px; }
+    .modal-title {
+      font-family: 'Bebas Neue', sans-serif;
+      font-size: 29px; letter-spacing: 1.5px;
+      margin-bottom: 7px;
+    }
+    .modal-question {
+      font-size: 17px;
+      color: var(--text);
+      margin-bottom: 22px;
+    }
+    .modal-btn-row { display: flex; gap: 12px; }
+    .modal-btn {
+      flex: 1;
+      font-family: 'Bebas Neue', sans-serif;
+      letter-spacing: 1px;
+      font-size: 16px;
+      padding: 12px 14px;
+      border-radius: 9px;
+      cursor: pointer;
+      border: none;
+      transition: all 0.15s;
+    }
+    .modal-btn.yes {
+      background: #008B8B;
+      color: #ffffff;
+    }
+    .modal-btn.yes:hover { filter: brightness(1.1); }
+    .modal-btn.no {
+      background: var(--bg3);
+      color: var(--muted);
+      border: 1px solid var(--border);
+    }
+    .modal-btn.no:hover { color: var(--text); }
+
+    .modal-spin { padding: 8px 0; }
+
+    .spin-row {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 18px;
+      margin-top: 18px;
+    }
+
+    .spin-zone {
+      flex: 1;
+      min-width: 0;
+      padding: 15px 8px;
+      border-radius: 12px;
+      font-family: 'DM Mono', monospace;
+      font-size: 16px;
+      letter-spacing: 0.5px;
+      text-transform: uppercase;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      color: var(--muted);
+      background: var(--bg3);
+      border: 1px solid var(--border);
+      transition: background 0.35s, color 0.35s, transform 0.35s, border-color 0.35s;
+    }
+    .spin-zone.side1 { color: var(--c1); }
+    .spin-zone.side2 { color: var(--c2); }
+    .spin-zone.active.side1 { background: rgba(255,107,139,0.16); border-color: rgba(255,107,139,0.4); color: var(--c1); transform: scale(1.06); }
+    .spin-zone.active.side2 { background: rgba(0,229,163,0.16);   border-color: rgba(0,229,163,0.4);   color: var(--c2); transform: scale(1.06); }
+
+    .spin-dial {
+      width: 90px; height: 90px;
+      border-radius: 50%;
+      background: var(--bg3);
+      border: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+    .spin-arrow {
+      width: 61px; height: 61px;
+      color: var(--muted);
+      transform: rotate(0deg);
+    }
+    .spin-arrow.spinning {
+      transition: transform 2.4s cubic-bezier(0.12, 0.86, 0.22, 1);
+    }
+    .spin-arrow.win-side1 { color: var(--c1); filter: drop-shadow(0 0 6px rgba(255,107,139,0.7)); }
+    .spin-arrow.win-side2 { color: var(--c2); filter: drop-shadow(0 0 6px rgba(0,229,163,0.7)); }
+
+    .modal-result .result-name {
+      font-family: 'Bebas Neue', sans-serif;
+      font-size: 36px;
+      letter-spacing: 1.5px;
+      color: var(--gold);
+      margin-bottom: 22px;
+    }
+    .modal-result .modal-btn.no { width: 100%; }
+
+    .result-thanks {
+      font-size: 14px;
+      color: #f3f1f6;
+      margin-top: 4px;
+      margin-bottom: 10px;
+    }
+
+    .voter-list-wrap::-webkit-scrollbar { width: 4px; }
+    .voter-list-wrap::-webkit-scrollbar-track { background: transparent; }
+    .voter-list-wrap::-webkit-scrollbar-thumb { background: var(--border); border-radius: 4px; }
+  </style>
+</head>
+<body>
+
+<canvas id="confetti-canvas" style="position:fixed;inset:0;pointer-events:none;z-index:50;"></canvas>
+
+<div class="header">
+  <div class="logo">
+    <div class="logo-dot"></div>
+    SONG BATTLE
+    <button id="welcomeBtn" title="Show welcome page">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+        <circle cx="12" cy="12" r="10"></circle>
+        <line x1="12" y1="16" x2="12" y2="12"></line>
+        <line x1="12" y1="8" x2="12.01" y2="8"></line>
+      </svg>
+    </button>
+  </div>
+  <div style="display:flex;align-items:center;gap:10px;">
+    <span class="scan-badge idle" id="scanBadge" title="Automatically scans any open songbattle.io tab for videos">◌ WAITING FOR SONGBATTLE.IO</span>
+    <span class="status-badge disconnected" id="statusBadge">● CONNECTING…</span>
+  </div>
+</div>
+
+<div class="main-layout" id="mainLayout">
+
+  <div class="video-card side1" id="card1">
+    <div class="video-header">
+      <div class="video-label" id="label1">1</div>
+    </div>
+    <div class="video-frame-wrap" id="videoWrap1">
+      <div class="video-placeholder" id="placeholder1">
+        <span class="video-placeholder-icon">🎵</span>
+        <span>Waiting for songs</span>
+        <span style="font-size:11px;opacity:0.6">Keep your songbattle.io tab open</span>
+      </div>
+    </div>
+    <div class="vote-count-wrap side1">
+      <div class="submitter-row" id="submitterRow1" style="display:none">
+        <img class="submitter-avatar" id="submitterAvatar1" alt="">
+        <span class="submitter-name" id="submitterName1"></span>
+      </div>
+      <div class="votes-block">
+        <div class="vote-big" id="votes1">0</div>
+        <div class="vote-label">votes</div>
+      </div>
+    </div>
+    <button class="choose-btn" id="chooseBtn1" disabled title="Click the Choose Song button for this song on songbattle.io">CHOOSE SONG</button>
+    <div class="voter-list-wrap">
+      <div class="voter-list-label">Voters</div>
+      <div class="voter-list" id="voterList1">
+        <span class="voter-empty" id="voterEmpty1">—</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="video-card side2" id="card2">
+    <div class="video-header">
+      <div class="video-label" id="label2">2</div>
+    </div>
+    <div class="video-frame-wrap" id="videoWrap2">
+      <div class="video-placeholder" id="placeholder2">
+        <span class="video-placeholder-icon">🎵</span>
+        <span>Waiting for songs</span>
+        <span style="font-size:11px;opacity:0.6">Keep your songbattle.io tab open</span>
+      </div>
+    </div>
+    <div class="vote-count-wrap side2">
+      <div class="submitter-row" id="submitterRow2" style="display:none">
+        <img class="submitter-avatar" id="submitterAvatar2" alt="">
+        <span class="submitter-name" id="submitterName2"></span>
+      </div>
+      <div class="votes-block">
+        <div class="vote-big" id="votes2">0</div>
+        <div class="vote-label">votes</div>
+      </div>
+    </div>
+    <button class="choose-btn" id="chooseBtn2" disabled title="Click the Choose Song button for this song on songbattle.io">CHOOSE SONG</button>
+    <div class="voter-list-wrap">
+      <div class="voter-list-label">Voters</div>
+      <div class="voter-list" id="voterList2">
+        <span class="voter-empty" id="voterEmpty2">—</span>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<div class="modal-overlay" id="finalWinnerModal">
+  <div class="modal-box modal-result">
+    <div class="modal-icon">🏆</div>
+    <div class="modal-title">BATTLE WINNER</div>
+    <div class="result-name" id="finalWinnerName">—</div>
+    <div class="result-thanks">See the full results on songbattle.io tab.</div>
+    <button class="modal-btn no" id="finalWinnerOkBtn">OK</button>
+  </div>
+</div>
+
+<div class="bottom-card" id="bottomCard">
+
+  <div>
+    <div class="progress-track">
+      <div class="progress-fill-1" id="prog1" style="width:50%"></div>
+      <div class="progress-fill-2" id="prog2" style="width:50%"></div>
+    </div>
+    <div class="progress-labels">
+      <span class="pct1" id="pct1">50%</span>
+      <span class="pct2" id="pct2">50%</span>
+    </div>
+  </div>
+
+  <div class="battle-info-row" id="battleInfoRow" style="display:none">
+    <div class="battle-info-inner">
+      <button class="undo-btn" id="undoBtn" disabled title="Undo last song choice on songbattle.io">
+        <svg viewBox="0 0 384 512" fill="currentColor"><path d="M363 36.8c-12.9-7-28.7-6.3-41 1.8L64 208.1 64 64c0-17.7-14.3-32-32-32S0 46.3 0 64L0 448c0 17.7 14.3 32 32 32s32-14.3 32-32l0-144.1 258 169.6c12.3 8.1 28 8.8 41 1.8s21-20.5 21-35.2l0-368c0-14.7-8.1-28.2-21-35.2z"/></svg>
+      </button>
+      <span class="battle-info-round"  id="roundInfoRound">—</span><span class="battle-info-dot">●</span><span class="battle-info-battle" id="roundInfoBattle"></span>
+    </div>
+  </div>
+
+  <div class="controls-row">
+    <div class="timer-ring-wrap">
+      <svg viewBox="0 0 78 78">
+        <circle class="timer-track" cx="39" cy="39" r="33"/>
+        <circle class="timer-arc" id="timerArc" cx="39" cy="39" r="33"
+                stroke="#53fc18" stroke-dasharray="207.3" stroke-dashoffset="0"/>
+      </svg>
+      <div class="timer-text" id="timerText">—</div>
+    </div>
+
+    <div class="timer-controls">
+      <div class="duration-row">
+        <span>Duration</span>
+        <input type="range" id="durationSlider" min="10" max="300" step="5" value="60">
+        <span class="duration-val" id="durationVal">60s</span>
+      </div>
+      <button class="btn-start" id="startBtn" disabled>START POLL</button>
+      <button class="btn-stop"  id="stopBtn"  style="display:none">STOP POLL</button>
+    </div>
+  </div>
+
+  <div class="winner-banner" id="winnerBanner">
+    <div class="winner-label">🏆 Winner</div>
+    <div class="winner-name"  id="winnerName"></div>
+    <div class="winner-votes" id="winnerVotes"></div>
+  </div>
+
+</div>
+
+<div class="toast" id="toast"></div>
+
+<div class="modal-overlay" id="tieModal">
+  <div class="modal-box" id="modalBox">
+
+    <div class="modal-ask" id="tieAsk">
+      <div class="modal-icon">🤝</div>
+      <div class="modal-title">IT'S A DRAW</div>
+      <div class="modal-question">Want to randomize a winner?</div>
+      <div class="modal-btn-row">
+        <button class="modal-btn yes" id="tieYesBtn">YES</button>
+        <button class="modal-btn no"  id="tieNoBtn">NO</button>
+      </div>
+    </div>
+
+    <div class="modal-spin" id="tieSpin" style="display:none">
+      <div class="modal-title">RANDOMIZING…</div>
+      <div class="spin-row">
+        <div class="spin-zone side1" id="spinZoneLeft">1</div>
+        <div class="spin-dial">
+          <svg class="spin-arrow" id="spinArrow" viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <line x1="8" y1="24" x2="36" y2="24" stroke="currentColor" stroke-width="3" stroke-linecap="round"/>
+            <path d="M29 15 L40 24 L29 33" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+            <circle cx="24" cy="24" r="3" fill="currentColor"/>
+          </svg>
+        </div>
+        <div class="spin-zone side2" id="spinZoneRight">2</div>
+      </div>
+    </div>
+
+    <div class="modal-result" id="tieResult" style="display:none">
+      <div class="modal-icon">🏆</div>
+      <div class="modal-title">WINNER!</div>
+      <div class="result-name" id="tieResultName">—</div>
+      <button class="modal-btn no" id="tieCloseBtn">CLOSE</button>
+    </div>
+
+  </div>
+
+  <a href="notes.html" id="notesLink" style="text-align:center; font-family:'DM Mono',monospace; font-size:11px; color:var(--muted); text-decoration:none; margin-top:4px;">welcome / how to use</a>
+</div>
+
+<script src="popup.js"></script>
+</body>
+</html>

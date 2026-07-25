@@ -1,0 +1,235 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Welcome — Song Battle Helper</title>
+  <link rel="icon" href="icons/icon.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Sans:wght@400;500;600&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --c1: #FF6B8B;
+      --c2: #00E5A3;
+      --bg: #0e0d12;
+      --bg2: #17151d;
+      --bg3: #201e29;
+      --border: rgba(255,255,255,0.08);
+      --text: #f3f1f6;
+      --muted: rgba(243, 241, 246, 0.73);
+      --gold: #ffd700;
+    }
+
+    body {
+      font-family: 'DM Sans', sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 48px 20px 60px;
+    }
+
+    .wrap { width: 100%; max-width: 640px; }
+
+    .badge {
+      display: inline-block;
+      font-family: 'DM Mono', monospace;
+      font-size: 11px;
+      letter-spacing: 1px;
+      color: var(--c2);
+      background: rgba(0,229,163,0.1);
+      border: 1px solid rgba(0,229,163,0.3);
+      border-radius: 20px;
+      padding: 4px 12px;
+      margin-bottom: 14px;
+    }
+
+    h1 {
+      font-family: 'Bebas Neue', sans-serif;
+      font-size: 44px;
+      letter-spacing: 1px;
+      line-height: 1.05;
+      background: linear-gradient(90deg, var(--c1), var(--c2));
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+      margin-bottom: 6px;
+    }
+
+    .subtitle {
+      color: var(--muted);
+      font-size: 14px;
+      margin-bottom: 34px;
+    }
+
+    .section {
+      background: var(--bg2);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 20px 22px;
+      margin-bottom: 16px;
+    }
+
+    .section h2 {
+      font-family: 'Bebas Neue', sans-serif;
+      font-size: 20px;
+      letter-spacing: 0.5px;
+      margin-bottom: 12px;
+      color: var(--text);
+    }
+
+    .step {
+      display: flex;
+      gap: 12px;
+      margin-bottom: 12px;
+    }
+    .step:last-child { margin-bottom: 0; }
+
+    .step-num {
+      flex-shrink: 0;
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      background: var(--bg3);
+      border: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: 'DM Mono', monospace;
+      font-size: 11px;
+      color: var(--c2);
+    }
+
+    .step-text {
+      font-size: 14px;
+      line-height: 1.5;
+      color: rgba(243,241,246,0.85);
+    }
+    .step-text b { color: var(--text); }
+    .step-text code {
+      font-family: 'DM Mono', monospace;
+      font-size: 12.5px;
+      background: var(--bg3);
+      padding: 1px 6px;
+      border-radius: 4px;
+      color: var(--gold);
+    }
+
+    ul.tips { list-style: none; }
+    ul.tips li {
+      font-size: 14px;
+      line-height: 1.6;
+      color: rgba(243,241,246,0.85);
+      padding-left: 18px;
+      position: relative;
+      margin-bottom: 8px;
+    }
+    ul.tips li:last-child { margin-bottom: 0; }
+    ul.tips li::before {
+      content: '●';
+      position: absolute;
+      left: 0;
+      font-size: 8px;
+      top: 6px;
+      color: var(--c1);
+    }
+
+    .cta {
+      display: block;
+      width: 100%;
+      text-align: center;
+      text-decoration: none;
+      font-family: 'Bebas Neue', sans-serif;
+      font-size: 18px;
+      letter-spacing: 1px;
+      color: #0e0d12;
+      background: linear-gradient(90deg, var(--c1), var(--c2));
+      border-radius: 12px;
+      padding: 15px;
+      margin-top: 24px;
+      cursor: pointer;
+      transition: opacity 0.15s;
+    }
+    .cta:hover { opacity: 0.9; }
+
+    .channel-input {
+      width: 100%;
+      font-family: 'DM Mono', monospace;
+      font-size: 15px;
+      color: var(--text);
+      background: var(--bg3);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 13px 14px;
+      outline: none;
+      transition: border-color 0.15s;
+    }
+    .channel-input::placeholder { color: var(--muted); }
+    .channel-input:focus { border-color: var(--c2); }
+
+    .save-status {
+      font-family: 'DM Mono', monospace;
+      font-size: 11.5px;
+      color: var(--c2);
+      margin-top: 8px;
+      min-height: 14px;
+    }
+
+    .cta.disabled {
+      opacity: 0.4;
+      pointer-events: none;
+    }
+
+    .footnote {
+      text-align: center;
+      color: var(--muted);
+      font-size: 12px;
+      margin-top: 14px;
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <span class="badge">FIRST TIME SETUP</span>
+    <h1>Welcome to Song Battle Helper</h1>
+
+    <div class="section">
+      <h2>Getting started</h2>
+      <div class="step">
+        <div class="step-num">1</div>
+        <div class="step-text">Open a <b>songbattle.io</b> tab, create a game (for platforms, only spotify and youtube are supported), wait for people to submit songs and then start the game — <b>songbattle.io</b> tab needs to stay open while you're running a battle.</div>
+      </div>
+      <div class="step">
+        <div class="step-num">2</div>
+        <div class="step-text">Click the extension icon to open the dashboard. It scans songbattle.io automatically and shows both songs once they load.</div>
+      </div>
+      <div class="step">
+        <div class="step-num">3</div>
+        <div class="step-text">Press <b>Start Poll</b> to open voting. Viewers vote by typing <code>1</code> or <code>2</code> in your <b>Kick</b> chat.</div>
+      </div>
+      <div class="step">
+        <div class="step-num">4</div>
+        <div class="step-text">Use <b>Choose Song</b> to choose a winner, or the small <b>↩ undo</b> icon next to the round label to undo the last pick — both work whether you click them here or directly on songbattle.io.</div>
+      </div>
+    </div>
+
+    <div class="section">
+      <h2>Your Kick channel</h2>
+      <div class="step-text" style="margin-bottom:14px;">
+        Enter your Kick channel name — just the part after <code>kick.com/</code>. This is saved so the extension knows which chat to read votes from every time you open it.
+      </div>
+      <input type="text" id="channelInput" class="channel-input" placeholder="e.g. silentstormfa" autocomplete="off" spellcheck="false">
+      <div class="save-status" id="saveStatus"></div>
+    </div>
+
+    <a class="cta" id="continueBtn" href="popup.html">Continue to Dashboard →</a>
+  </div>
+
+  <script src="notes.js"></script>
+</body>
+</html>
